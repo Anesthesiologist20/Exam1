@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#10b981">
+
+    <title>بوابة الطالب الذكية - 1446</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            font-family: 'Tajawal', sans-serif; 
+            overscroll-behavior-y: contain;
+            background-color: #f1f5f9;
+            touch-action: manipulation;
+            margin: 0; padding: 0;
+        }
+        .no-select { user-select: none; -webkit-user-select: none; }
+        .ltr { direction: ltr !important; text-align: left !important; }
+        .rtl { direction: rtl !important; text-align: right !important; }
+        
+        .app-shell {
+            width: 100%;
+            max-width: 100%;
+            min-height: 100vh;
+            background: #fff;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        @media (min-width: 768px) {
+            .app-shell {
+                max-width: 850px;
+                margin: 25px auto;
+                min-height: calc(100vh - 50px);
+                border-radius: 55px;
+                box-shadow: 0 40px 100px rgba(0,0,0,0.1);
+                overflow: hidden;
+            }
+        }
+
+        .header-nav {
+            border-bottom-left-radius: 60px;
+            border-bottom-right-radius: 60px;
+            padding: 50px 25px 35px 25px;
+            color: white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+        }
+        .theme-islamic { background: linear-gradient(135deg, #10b981, #059669); }
+        .theme-english { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+        .theme-math { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .theme-lughati { background: linear-gradient(135deg, #ec4899, #be185d); }
+        .theme-goodbad { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
+
+        .counter-pill {
+            background: rgba(0,0,0,0.1);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 900;
+        }
+
+        .choice-btn {
+            border-radius: 30px;
+            border: 2px solid #f1f5f9;
+            padding: 24px;
+            margin-bottom: 16px;
+            font-weight: 700;
+            color: #334155;
+            font-size: 21px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .choice-btn:active { transform: scale(0.98); background-color: #f8fafc; }
+
+        .footer-nav {
+            position: sticky;
+            bottom: 0;
+            width: 100%;
+            padding: 25px 30px 45px 30px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(15px);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            z-index: 100;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .btn-navy-next {
+            background-color: #1e293b;
+            color: white;
+            border-radius: 35px;
+            padding: 22px;
+            font-size: 26px;
+            font-weight: 900;
+            flex: 2.2;
+            box-shadow: 0 10px 25px rgba(30, 41, 59, 0.2);
+        }
+        .btn-ghost-prev {
+            background-color: transparent;
+            color: #cbd5e1;
+            border-radius: 35px;
+            padding: 22px;
+            font-size: 20px;
+            font-weight: 700;
+            flex: 1;
+            text-align: center;
+        }
+
+        .speaker-btn {
+            background: #f1f5f9;
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: #6366f1; border: 2px solid #edf2f7;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .speaker-btn:active { transform: scale(0.9); background: #e0e7ff; }
+
+        @keyframes slideInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .anim-slide-up { animation: slideInUp 0.5s ease-out forwards; }
+
+        .drop-target {
+            height: 65px; width: 100%;
+            border: 2px dashed #cbd5e1;
+            border-radius: 20px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; font-weight: 800; color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback } = React;
+
+        const IMAGES = {
+            cheese: "https://up6.cc/2026/02/177124770938951.jpeg",
+            fries: "https://up6.cc/2026/02/177124770941072.jpeg",
+            clean: "https://up6.cc/2026/02/177124770943813.jpeg",
+            trampoline: "https://up6.cc/2026/02/177124770945284.jpeg",
+            kick: "https://j.top4top.io/p_3699f6l8q0.jpeg",
+            tv: "https://g.top4top.io/p_3699ay7by0.jpeg",
+            soup: "https://l.top4top.io/p_3699x0n0i0.jpeg",
+            paint: "https://up6.cc/2026/02/17712482217751.jpeg",
+            hand: "https://up6.cc/2026/02/177124822183682.jpeg",
+        };
+
+        const ISLAMIC_DATA = [
+            { q: "إفراد الله بالربوبية والألوهية والأسماء والصفات هو معنى:", opts: ["الإيمان بالله", "الإحسان", "الإسلام"], ans: 0 },
+            { q: "صرف جميع أنواع العبادة لله وحده لا شريك له هو معنى:", opts: ["توحيد الربوبية", "توحيد الألوهية", "توحيد الأسماء والصفات"], ans: 1 },
+            { q: "من الأمثلة الدالة على توحيد الربوبية:", opts: ["لا خالق إلا الله", "لا ندعو إلا الله", "لا نسجد إلا الله"], ans: 0 },
+            { q: "من الأمثلة الدالة على توحيد الألوهية:", opts: ["لا خالق إلا الله", "لا يحيي الموتى إلا الله", "لا ندعو إلا الله"], ans: 2 },
+            { q: "من أعمال الملائكة النزول بالوحي وهو عمل:", opts: ["جبريل عليه السلام", "ميكائيل عليه السلام", "إسرافيل عليه السلام"], ans: 0 },
+            { q: "عدد أركان الإيمان:", opts: ["ستة", "ثلاثة", "خمسة"], ans: 0 },
+            { q: "الإيمان بالقرآن الكريم من الإيمان بـ:", opts: ["الملائكة", "الكتب", "اليوم الآخر"], ans: 1 },
+            { q: "المخلوقات التي خلقها الله من نور هي:", opts: ["الملائكة", "البشر", "الجن"], ans: 0 },
+            { q: "الملائكة الموكلة بكتابة الأعمال هي:", opts: ["الحفظة عليهم السلام", "ميكائيل عليه السلام", "إسرافيل عليه السلام"], ans: 0 },
+            { q: "الإيمان بالجنة والنار من الإيمان بـ:", opts: ["الرسل", "الكتب", "اليوم الآخر"], ans: 2 },
+            { q: "حكم الإيمان بالملائكة:", opts: ["واجب", "سنة", "مستحب"], ans: 0 },
+            { q: "قوله ﷺ (أن تؤمن بالله وملائكته وكتبه ورسله..) دليل على أركان:", opts: ["أركان الإسلام", "أركان الإيمان", "أركان الإحسان"], ans: 1 },
+            { q: "الإقرار بأن الله وحده هو الخالق الرازق المالك المدبر هو معنى:", opts: ["توحيد الألوهية", "توحيد الأسماء والصفات", "توحيد الربوبية"], ans: 2 },
+            { q: "أعظم آية في القرآن الكريم هي:", opts: ["آية الكرسي", "سورة الفاتحة", "سورة الإخلاص"], ans: 0 },
+            { q: "وردت آية الكرسي في سورة:", opts: ["سورة الصف", "سورة البقرة", "سورة الشمس"], ans: 1 },
+            { q: "معنى كلمة (سنة) في آية الكرسي:", opts: ["حزن", "نعاس", "لا يتبعها حفظهما"], ans: 1 },
+            { q: "معنى كلمة (ولا يؤوده حفظهما):", opts: ["لا يصعب عليه", "نعاس", "حزن"], ans: 0 },
+            { q: "قال تعالى (وقل رب زدني علماً) تدل الآية على:", opts: ["طلب الرحمة", "طلب العلم", "طلب المغفرة"], ans: 1 },
+            { q: "حكم الإيمان بالكتب السماوية:", opts: ["واجب", "سنة", "مستحب"], ans: 0 },
+            { q: "أنزل الله القرآن الكريم على نبينا:", opts: ["محمد ﷺ", "موسى عليه السلام", "عيسى عليه السلام"], ans: 0 }
+        ];
+
+        const LUGHATI_DATA = [
+            { q: "ما ضد كلمة (التواضع)؟", opts: ["التكبر", "التسامح", "التعاون"], ans: 0 },
+            { q: "ما ضد كلمة (البرد)؟", opts: ["الحار", "الشتاء", "المطر"], ans: 0 },
+            { q: "ما ضد كلمة (الليل)؟", opts: ["الفجر", "النهار", "المغرب"], ans: 1 },
+            { q: "ما ضد كلمة (الجوع)؟", opts: ["الأكل", "العطش", "الشبع"], ans: 2 },
+            { q: "ما مضاد كلمة (بعيد)؟", opts: ["طويل", "قريب", "واسع"], ans: 1 },
+            { q: "الكلمة التي مثناها (جائعتان) هي:", opts: ["جائع", "جوعى", "جائعون"], ans: 0 },
+            { q: "الكلمة التي ضدها (يضحكون) هي:", opts: ["يلعبون", "يبكون", "ينامون"], ans: 1 },
+            { q: "الكلمة التي جمعها (خلفاء) هي:", opts: ["خلايف", "خليفة", "خلف"], ans: 1 },
+            { q: "ما معنى كلمة (توجع)؟", opts: ["تألم", "بكى", "سكت"], ans: 0 },
+            { q: "ما مذكر كلمة (الكبيرة)؟", opts: ["الأكبر", "الكبير", "الكبر"], ans: 1 },
+            { q: "الكلمة التي مفردها (الولد) هي:", opts: ["الأولاد", "الوالد", "الولدان"], ans: 0 },
+            { q: "الكلمة التي مثناها (خادمان) هي:", opts: ["خادم", "خدم", "خادمون"], ans: 0 },
+            { q: "اسم المكان من الفعل (جلس) هو:", opts: ["مجالس", "مجلس", "جالس"], ans: 1 },
+            { q: "اسم المكان من الفعل (تغرب) هو:", opts: ["مغرب", "غروب", "غارب"], ans: 0 },
+            { q: "اسم المكان من الفعل (تنبت) هو:", opts: ["إنبات", "نبات", "منبت"], ans: 2 },
+            { q: "اسم المكان من الفعل (وضعت) هو:", opts: ["موضع", "وضع", "واضع"], ans: 0 },
+            { q: "ما معنى كلمة (الانصراف)؟", opts: ["العودة", "الذهاب", "الحضور"], ans: 1 },
+            { q: "ما ضد كلمة (الانصراف)؟", opts: ["العودة", "الخروج", "الهروب"], ans: 0 },
+            { q: "ما مفرد كلمة (مساكين)؟", opts: ["ساكن", "مسكين", "سكن"], ans: 1 },
+            { q: "ما جمع كلمة (حسنة)؟", opts: ["حسنات", "أحسن", "محاسن"], ans: 0 }
+        ];
+
+        const ENGLISH_DATA = [
+            { q: "How much flour do we need?", opts: ["It is 10 SAR.", "We need 2 cups"], ans: 1 },
+            { q: "What did you do over the weekend?", opts: ["I am 10 years.", "I cleaned my room."], ans: 1 },
+            { q: "How ____ oil do you need?", opts: ["much", "many", "some"], ans: 0 },
+            { q: "We have ____ flour.", opts: ["any", "some", "many"], ans: 1 },
+            { q: "Choose correct letter: Pai __ __", img: IMAGES.paint, opts: ["nd", "nt"], ans: 1, full: "Paint" },
+            { q: "Ha __ __", img: IMAGES.hand, opts: ["nd", "nt"], ans: 0, full: "Hand" }
+        ];
+
+        const GOOD_BAD_DATA = [
+            { q: "I won a table tennis game 21 to 3.", opts: ["Good Thing", "Bad Thing"], ans: 0 },
+            { q: "I got first place in a race.", opts: ["Good Thing", "Bad Thing"], ans: 0 },
+            { q: "I was team captain.", opts: ["Good Thing", "Bad Thing"], ans: 0 },
+            { q: "I made a rocket.", opts: ["Good Thing", "Bad Thing"], ans: 0 },
+            { q: "I saw a rainbow.", opts: ["Good Thing", "Bad Thing"], ans: 0 },
+            { q: "We lost a football game 8 to 0.", opts: ["Good Thing", "Bad Thing"], ans: 1 },
+            { q: "I caught a cold.", opts: ["Good Thing", "Bad Thing"], ans: 1 },
+            { q: "My dad had an operation.", opts: ["Good Thing", "Bad Thing"], ans: 1 },
+            { q: "I broke my leg.", opts: ["Good Thing", "Bad Thing"], ans: 1 },
+            { q: "We were stuck in an elevator.", opts: ["Good Thing", "Bad Thing"], ans: 1 }
+        ];
+
+        const MATH_DATA = [
+            { q: "الكل 10، والجزء 8. فما هو الجزء المفقود؟", type: "math", ans: "2" },
+            { q: "الكل 9، والجزء 3. فما هو الجزء المفقود؟", type: "math", ans: "6" },
+            { q: "كان هناك 9 حبات كرز، تم أكل 3 منها. كم بقي؟", type: "math", ans: "6" },
+            { q: "طبق فيه 6 حبات كرز، أكلت هند حبتين. كم بقي؟", type: "math", ans: "4" },
+            { q: "ناتج طرح: 8 - 3 =", type: "math", ans: "5" },
+            { q: "ناتج طرح: 7 - 7 =", type: "math", ans: "0" },
+            { q: "ناتج طرح: 12 - 4 =", type: "math", ans: "8" },
+            { q: "ناتج جمع: 9 + 4 =", type: "math", ans: "13" }
+        ];
+
+        const shuffle = (array) => {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+
+        const App = () => {
+            const [view, setView] = useState('menu');
+            const [sub, setSub] = useState(null);
+            const [idx, setIdx] = useState(0);
+            const [ansState, setAnsState] = useState({});
+            const [currentQuestions, setCurrentQuestions] = useState([]);
+            const [mInp, setMInp] = useState("");
+
+            // محرك النطق المطور
+            const speak = useCallback((text, lang = 'ar-SA', callback) => {
+                const synth = window.speechSynthesis;
+                if (synth.speaking) synth.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang;
+                utterance.rate = lang.startsWith('en') ? 0.6 : 0.7; // أبطأ للإنجليزي للوضوح
+                utterance.pitch = 1.3; // نبرة طفولية خفيفة
+
+                // البحث عن أفضل صوت متاح
+                const voices = synth.getVoices();
+                let preferredVoice;
+                
+                if (lang.startsWith('en')) {
+                    // الأولوية لأصوات جوجل وسامانثا (عالية الجودة)
+                    preferredVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Premium')));
+                } else {
+                    preferredVoice = voices.find(v => v.lang.startsWith('ar') && (v.name.includes('Google') || v.name.includes('Maged')));
+                }
+
+                if (preferredVoice) utterance.voice = preferredVoice;
+                if (callback) utterance.onend = callback;
+                
+                synth.speak(utterance);
+            }, []);
+
+            const speakQuestionLogic = useCallback((text) => {
+                const isEnglish = (sub === 'english' || sub === 'goodbad');
+                const lang = isEnglish ? 'en-US' : 'ar-SA';
+                
+                if (text.includes('____')) {
+                    const parts = text.split('____');
+                    speak(parts[0], lang, () => {
+                        // وقفة أطول قليلاً عند الفراغ
+                        setTimeout(() => {
+                            // نطق كلمة Blank أو إكمال الجملة
+                            speak(isEnglish ? "blank, " + parts[1] : "فراغ، " + parts[1], lang);
+                        }, 500);
+                    });
+                } else {
+                    speak(text, lang);
+                }
+            }, [sub, speak]);
+
+            const handleStart = (m) => {
+                let qSet = [];
+                if (m === 'islamic') qSet = ISLAMIC_DATA;
+                else if (m === 'lughati') qSet = LUGHATI_DATA;
+                else if (m === 'math') qSet = MATH_DATA;
+                else if (m === 'english') qSet = ENGLISH_DATA;
+                else if (m === 'goodbad') qSet = shuffle(GOOD_BAD_DATA);
+
+                setSub(m);
+                setCurrentQuestions(qSet);
+                setIdx(0);
+                setAnsState({});
+                setMInp("");
+                setView('quiz');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
+            const onSelect = (i) => {
+                if (ansState[idx] !== undefined) return;
+                setAnsState({...ansState, [idx]: i});
+                
+                const q = currentQuestions[idx];
+                const isEnglish = (sub === 'english' || sub === 'goodbad');
+                const lang = isEnglish ? 'en-US' : 'ar-SA';
+
+                if (isEnglish || sub === 'lughati') {
+                    if (q.q && q.q.includes('____')) {
+                        // إعادة قراءة الجملة كاملة مع الحل المختار لتعلم السياق
+                        const fullSentence = q.q.replace('____', q.opts[i]);
+                        speak(isEnglish ? "Correct sentence is: " + fullSentence : "الجملة الصحيحة هي: " + fullSentence, lang);
+                    } else {
+                        speak(q.opts[i], lang);
+                    }
+                }
+            };
+
+            const getScore = () => {
+                let s = 0;
+                currentQuestions.forEach((q, i) => {
+                    if (sub === 'math') { if (ansState[i] == q.ans) s++; }
+                    else if (ansState[i] === q.ans) s++;
+                });
+                return s;
+            };
+
+            return (
+                <div className="app-shell no-select">
+                    {view === 'menu' && (
+                        <div className="flex flex-col items-center px-8 pt-24 anim-slide-up max-w-4xl mx-auto w-full">
+                            <div className="w-24 h-24 bg-emerald-500 rounded-[2.5rem] flex items-center justify-center text-5xl mb-10 shadow-2xl text-white">🎓</div>
+                            <h1 className="text-4xl font-black text-slate-800 mb-16 tracking-tight text-center">بوابة الطالب الذكية</h1>
+                            <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-6 pb-20">
+                                <button onClick={() => handleStart('islamic')} className="bg-white border-2 border-slate-50 p-10 rounded-[45px] shadow-sm flex items-center justify-between active:scale-95 transition-all">
+                                    <span className="text-2xl font-bold">الدراسات الإسلامية</span>
+                                    <span className="text-5xl">📖</span>
+                                </button>
+                                <button onClick={() => handleStart('lughati')} className="bg-white border-2 border-slate-50 p-10 rounded-[45px] shadow-sm flex items-center justify-between active:scale-95 transition-all">
+                                    <span className="text-2xl font-bold">لغتي</span>
+                                    <span className="text-5xl">📝</span>
+                                </button>
+                                <button onClick={() => handleStart('math')} className="bg-white border-2 border-slate-50 p-10 rounded-[45px] shadow-sm flex items-center justify-between active:scale-95 transition-all">
+                                    <span className="text-2xl font-bold">الرياضيات</span>
+                                    <span className="text-5xl">🧮</span>
+                                </button>
+                                <button onClick={() => handleStart('goodbad')} className="bg-white border-2 border-slate-50 p-10 rounded-[45px] shadow-sm flex items-center justify-between active:scale-95 transition-all">
+                                    <span className="text-2xl font-bold text-sky-600">English: Good & Bad</span>
+                                    <span className="text-5xl">✨</span>
+                                </button>
+                                <button onClick={() => handleStart('english')} className="bg-white border-2 border-slate-50 p-10 rounded-[45px] shadow-sm flex items-center justify-between active:scale-95 transition-all sm:col-span-2">
+                                    <span className="text-2xl font-bold text-indigo-600 text-center w-full">Assessment التقييم الشامل</span>
+                                    <span className="text-5xl">🌍</span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {view === 'quiz' && (
+                        <div className="flex flex-col flex-1">
+                            <div className={`header-nav ${sub==='islamic'?'theme-islamic':sub==='lughati'?'theme-lughati':sub==='math'?'theme-math':sub==='goodbad'?'theme-goodbad':'theme-english'} anim-slide-up`}>
+                                <div className="flex items-center justify-between max-w-5xl mx-auto w-full">
+                                    <div className="counter-pill">{idx + 1} / {currentQuestions.length}</div>
+                                    <div className="flex-1 mx-8 h-2.5 bg-white/30 rounded-full overflow-hidden">
+                                        <div className="h-full bg-white transition-all duration-700 shadow-sm" style={{ width: `${((idx + 1) / currentQuestions.length) * 100}%` }}></div>
+                                    </div>
+                                    <span className="text-sm font-black tracking-widest uppercase">{sub==='islamic'?'الإسلامية':sub==='lughati'?'لغتي':sub==='math'?'الرياضيات':sub==='goodbad'?'Good & Bad':'QUIZ'}</span>
+                                </div>
+                            </div>
+
+                            <div className="flex-1 px-8 sm:px-16 pt-12 pb-44 overflow-y-auto anim-slide-up max-w-5xl mx-auto w-full">
+                                {sub === 'math' ? (
+                                    <div className="text-center rtl px-4">
+                                        <h2 className="text-4xl font-black text-slate-800 mb-16 leading-tight">{currentQuestions[idx].q}</h2>
+                                        <input type="number" value={mInp} onChange={(e)=>setMInp(e.target.value)} placeholder="أجب هنا" className="w-full max-w-xs p-10 text-7xl font-black text-center bg-slate-50 border-4 border-slate-100 rounded-[50px] focus:border-orange-400 outline-none transition-all mx-auto block" />
+                                        <button onClick={()=>{if(mInp){setAnsState({...ansState, [idx]: mInp}); setMInp("");}}} className="mt-14 bg-orange-500 text-white w-full max-w-xs py-8 rounded-[40px] font-black text-3xl shadow-xl active:scale-95 transition-all mx-auto block">تحقق</button>
+                                    </div>
+                                ) : (
+                                    <div className={(sub === 'english' || sub === 'goodbad') ? 'ltr' : 'rtl'}>
+                                        <div className="flex justify-between items-start gap-5 mb-14">
+                                            <h2 className="text-3xl sm:text-5xl font-black text-slate-800 leading-tight">{idx+1}- {currentQuestions[idx].q}</h2>
+                                            {(sub === 'english' || sub === 'lughati' || sub === 'goodbad') && (
+                                                <button onClick={() => speakQuestionLogic(currentQuestions[idx].q)} className="speaker-btn flex-shrink-0 mt-1 shadow-sm active:scale-90">
+                                                    <svg width="32" height="32" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                                                </button>
+                                            )}
+                                        </div>
+                                        {currentQuestions[idx].img && (
+                                            <div className="flex justify-center mb-14 bg-slate-50 p-12 rounded-[60px] shadow-inner"><img src={currentQuestions[idx].img} className="max-h-72 rounded-3xl object-contain" /></div>
+                                        )}
+                                        <div className="grid grid-cols-1 gap-5">
+                                            {currentQuestions[idx].opts.map((opt, i) => {
+                                                const has = ansState[idx] !== undefined; const cor = i === currentQuestions[idx].ans; const sel = ansState[idx] === i;
+                                                let st = "choice-btn ";
+                                                if (has) {
+                                                    if (cor) st += "border-green-500 bg-green-50 text-green-700 shadow-md";
+                                                    else if (sel) st += "border-red-500 bg-red-50 text-red-700";
+                                                    else st += "opacity-30 border-slate-50 grayscale";
+                                                }
+                                                return <div key={i} onClick={() => onSelect(i)} className={st}><span>{opt}</span>{has && cor && <span className="text-3xl">✅</span>}</div>;
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="footer-nav">
+                                <div className="max-w-5xl mx-auto w-full flex items-center gap-6 ltr">
+                                    <button onClick={() => idx > 0 && setIdx(idx-1)} disabled={idx === 0} className="btn-ghost-prev disabled:opacity-0">{ (sub==='english' || sub==='goodbad') ? 'Back' : 'السابق'}</button>
+                                    <button onClick={() => { if(idx < currentQuestions.length - 1) { setIdx(idx+1); window.scrollTo({top: 0, behavior: 'smooth'}); } else { setView('results'); confetti({ particleCount: 220, spread: 90, origin: { y: 0.6 } }); }}} className="btn-navy-next active:scale-95 transition-all">
+                                        {idx === currentQuestions.length - 1 ? ((sub==='english' || sub==='goodbad') ? 'Finish' : 'إنهاء') : ((sub==='english' || sub==='goodbad') ? 'Next' : 'التالي')}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {view === 'results' && (
+                        <div className="flex flex-col items-center px-10 pt-24 text-center anim-up-fade flex-1 max-w-5xl mx-auto w-full">
+                            <div className="text-[140px] mb-12 animate-bounce">🏆</div>
+                            <h2 className="text-6xl font-black text-slate-800 mb-6 tracking-tight">أحسنت يا بطل!</h2>
+                            <p className="text-3xl text-slate-400 font-bold mb-16">لقد أكملت جميع المهام بنجاح باهر.</p>
+                            <div className="bg-slate-50 p-24 rounded-[80px] mb-16 border border-slate-100 shadow-inner w-full">
+                                <div className="text-[130px] font-black text-emerald-600 tracking-tighter">%{Math.round((getScore() / currentQuestions.length) * 100)}</div>
+                                <div className="text-4xl text-slate-400 font-bold mt-6">{getScore()} / {currentQuestions.length} إجابة صحيحة</div>
+                            </div>
+                            <button onClick={() => { setView('menu'); setAnsState({}); }} className="w-full max-w-lg py-12 bg-indigo-600 text-white font-black rounded-[45px] shadow-2xl text-4xl active:scale-95 transition-all mb-24">القائمة الرئيسية</button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
